@@ -19,7 +19,7 @@ namespace Windows.Win32
 {
 	namespace System.Com
 	{
-		[global::System.CodeDom.Compiler.GeneratedCode("Microsoft.Windows.CsWin32", "0.3.333+1404ffd3a1.RR")]
+		[global::System.CodeDom.Compiler.GeneratedCode("Microsoft.Windows.CsWin32", "0.3.371+aa9216f052.RR")]
 		internal partial struct IDLDESC
 		{
 			internal nuint dwReserved;

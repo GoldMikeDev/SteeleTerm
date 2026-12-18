@@ -23,7 +23,7 @@ namespace Windows.Win32
 /// A pointer to a null-terminated, constant, ANSI character string.
 /// </summary>
 		[DebuggerDisplay("{" + nameof(DebuggerDisplay) + "}")]
-		[global::System.CodeDom.Compiler.GeneratedCode("Microsoft.Windows.CsWin32", "0.3.333+1404ffd3a1.RR")]
+		[global::System.CodeDom.Compiler.GeneratedCode("Microsoft.Windows.CsWin32", "0.3.371+aa9216f052.RR")]
 		internal unsafe readonly partial struct PCSTR
 			: IEquatable<PCSTR>
 		{

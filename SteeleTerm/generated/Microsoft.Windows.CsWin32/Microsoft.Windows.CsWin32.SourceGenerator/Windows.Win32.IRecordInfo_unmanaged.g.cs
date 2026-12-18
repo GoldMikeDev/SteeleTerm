@@ -20,7 +20,7 @@ namespace Windows.Win32
 	namespace System.Ole
 	{
 		[Guid("0000002F-0000-0000-C000-000000000046")]
-		[global::System.CodeDom.Compiler.GeneratedCode("Microsoft.Windows.CsWin32", "0.3.333+1404ffd3a1.RR")]
+		[global::System.CodeDom.Compiler.GeneratedCode("Microsoft.Windows.CsWin32", "0.3.371+aa9216f052.RR")]
 		internal unsafe partial struct IRecordInfo_unmanaged
 			:IComIID		{
 			/// <inheritdoc cref="QueryInterface(global::System.Guid*, void**)"/>
@@ -91,9 +91,10 @@ namespace Windows.Win32
 			internal unsafe void GetName(out global::Windows.Win32.SysFreeStringSafeHandle pbstrName)
 			{
 				winmdroot.Foundation.BSTR pbstrNameLocal;
-				pbstrName = new global::Windows.Win32.SysFreeStringSafeHandle(default, ownsHandle: true);
+				global::Windows.Win32.SysFreeStringSafeHandle pbstrNameSafeHandle = new global::Windows.Win32.SysFreeStringSafeHandle(default, ownsHandle: true);
 				this.GetName(&pbstrNameLocal);
-				global::System.Runtime.InteropServices.Marshal.InitHandle(pbstrName, pbstrNameLocal);
+				global::System.Runtime.InteropServices.Marshal.InitHandle(pbstrNameSafeHandle, unchecked((IntPtr)pbstrNameLocal.Value));
+				pbstrName = pbstrNameSafeHandle;
 			}
 
 			public unsafe void GetName(winmdroot.Foundation.BSTR* pbstrName)

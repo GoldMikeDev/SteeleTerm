@@ -135,7 +135,7 @@ namespace SteeleTerm.Serial
 													if (expected != null && echoPos == expected.Length) { Volatile.Write(ref suppressEchoLine, null); }
 													else
 													{
-														rxSpinner.RequestStopAndFlush();
+														rxSpinner.StopAndFlush();
 														if (Console.CursorLeft != 0) Console.WriteLine();
 														Console.Write(prompt);
 														rxMinTop = Console.CursorTop;
@@ -147,7 +147,7 @@ namespace SteeleTerm.Serial
 												}
 												else if (!atLineStart)
 												{
-													rxSpinner.RequestStopAndFlush();
+													rxSpinner.StopAndFlush();
 													var seek = true;
 													try
 													{
@@ -161,7 +161,7 @@ namespace SteeleTerm.Serial
 														try
 														{
 															Console.SetCursorPosition(rxMinLeft, rxMinTop);
-															int clear = Math.Max(0, Console.BufferWidth - rxMinLeft);
+															var clear = Math.Max(0, Console.BufferWidth - rxMinLeft);
 															if (clear > 1) Console.Write(new string(' ', clear - 1));
 															Console.SetCursorPosition(rxMinLeft, rxMinTop);
 														}
@@ -227,7 +227,7 @@ namespace SteeleTerm.Serial
 											echoBuf.Clear();
 											if (!suppressing)
 											{
-												rxSpinner.RequestStopAndFlush();
+												rxSpinner.StopAndFlush();
 												if (Console.CursorLeft != 0) Console.WriteLine();
 												Console.Write(prompt);
 												rxMinTop = Console.CursorTop;
@@ -242,7 +242,7 @@ namespace SteeleTerm.Serial
 												if (expected != null && echoPos == expected.Length) { Volatile.Write(ref suppressEchoLine, null); }
 												else
 												{
-													rxSpinner.RequestStopAndFlush();
+													rxSpinner.StopAndFlush();
 													if (Console.CursorLeft != 0) Console.WriteLine();
 													Console.Write(prompt);
 													rxMinTop = Console.CursorTop;
@@ -259,7 +259,7 @@ namespace SteeleTerm.Serial
 												echoPos++;
 												continue;
 											}
-											rxSpinner.RequestStopAndFlush();
+											rxSpinner.StopAndFlush();
 											if (Console.CursorLeft != 0) Console.WriteLine();
 											Console.Write(prompt);
 											rxMinTop = Console.CursorTop;
@@ -285,6 +285,7 @@ namespace SteeleTerm.Serial
 						var secret = Volatile.Read(ref secretMode) != 0;
 						var line = SteeleTerm.ReadToken(prompt, "", true, false, false, k => k.Key is ConsoleKey.Spacebar or ConsoleKey.Backspace or ConsoleKey.Delete, k =>
 						{
+							// ReSharper disable once SwitchStatementMissingSomeEnumCasesNoDefault
 							switch (k.Key)
 							{
 								case ConsoleKey.Spacebar:
@@ -372,12 +373,13 @@ namespace SteeleTerm.Serial
 			var portW = Math.Max(4, ports.Max(p => p.Port.Length));
 			var nameW = Math.Max(12, ports.Max(p => p.FriendlyName.Length));
 			var vidW = Math.Max(7, ports.Max(p => p.VidPid.Length));
-			static string H(string s, int w) => s.PadRight(w);
 			Console.WriteLine();
-			Console.WriteLine($"      {H("Port", portW)}  {H("Friendly Name", nameW)}  {H("VID : PID", vidW)}");
+			Console.WriteLine($"      {h("Port", portW)}  {h("Friendly Name", nameW)}  {h("VID : PID", vidW)}");
 			Console.WriteLine($"      {new string('-', portW)}  {new string('-', nameW)}  {new string('-', vidW)}");
-			foreach (var p in from p in ports let n = GetPortNumber(p.Port).ToString() select p) { Console.WriteLine($"      {H(p.Port, portW)}  {H(p.FriendlyName, nameW)}  {H(p.VidPid, vidW)}"); }
+			foreach (var p in from p in ports let n = GetPortNumber(p.Port).ToString() select p) { Console.WriteLine($"      {h(p.Port, portW)}  {h(p.FriendlyName, nameW)}  {h(p.VidPid, vidW)}"); }
 			Console.WriteLine();
+			return;
+			static string h(string s, int w) => s.PadRight(w);
 		}
 		 static int GetPortNumber(string port)
 		{
@@ -389,9 +391,7 @@ namespace SteeleTerm.Serial
 			while (i < port.Length && char.IsDigit(port[i])) { n = (n * 10) + (port[i] - '0'); i++; }
 			return n;
 		}
-		[GeneratedRegex(@"\((COM\d+)\)", RegexOptions.IgnoreCase, "en-GB")]
-		private static partial Regex COM();
-		[GeneratedRegex(@"VID_([0-9A-F]{4}).*PID_([0-9A-F]{4})", RegexOptions.IgnoreCase, "en-GB")]
-		private static partial Regex VIDPID();
+		[GeneratedRegex(@"\((COM\d+)\)", RegexOptions.IgnoreCase, "en-GB")] private static partial Regex COM();
+		[GeneratedRegex("VID_([0-9A-F]{4}).*PID_([0-9A-F]{4})", RegexOptions.IgnoreCase, "en-GB")] private static partial Regex VIDPID();
 	}
 }

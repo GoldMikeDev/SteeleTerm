@@ -20,7 +20,7 @@ namespace Windows.Win32
 	namespace System.Ole
 	{
 		[Flags]
-		[global::System.CodeDom.Compiler.GeneratedCode("Microsoft.Windows.CsWin32", "0.3.333+1404ffd3a1.RR")]
+		[global::System.CodeDom.Compiler.GeneratedCode("Microsoft.Windows.CsWin32", "0.3.371+aa9216f052.RR")]
 		internal enum PARAMFLAGS : ushort
 		{
 			PARAMFLAG_NONE = 0x0000,

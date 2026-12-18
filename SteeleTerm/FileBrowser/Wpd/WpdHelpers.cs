@@ -21,7 +21,7 @@ namespace SteeleTerm.FileBrowser.Wpd
                 try
                 {
                     deviceManager.GetDeviceFriendlyName(deviceID, ref nameSpan, ref capacityChars);
-                    string deviceName = new(nameSpan);
+                    string deviceName = new(nameSpan.ToString().TrimEnd('\0'));
                     deviceNames.Add(deviceName);
                 }
                 catch { deviceNames.Add("Unknown Device"); }

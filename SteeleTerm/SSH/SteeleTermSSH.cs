@@ -5,9 +5,9 @@ using SteeleTerm.FileBrowser;
 using Renci.SshNet.Common;
 namespace SteeleTerm.SSH
 {
-	 class SteeleTermSSH
+	class SteeleTermSSH
 	{
-		 enum AuthMethod { Password, PrivateKey, Certificate, MultiFactor, None, Null }
+		 enum AuthMethod { password, privateKey, certificate, multiFactor, none, @null }
 		 static readonly Dictionary<string, string> authResponses = new() { ["password"] = "Password", ["publickey"] = "Key", ["keyboard-interactive"] = "Challenge-Response", ["hostbased"] = "Host based (Not supported by this client)", ["gssapi-with-mic"] = "GSSAPI (Not supported by this client)", ["gssapi-keyex"] = "GSSAPI Key Exchange (Not supported by this client)", ["none"] = "None" };
 		 static string prompt = " 🔒 > ";
 		public static int SSH()
@@ -25,7 +25,7 @@ namespace SteeleTerm.SSH
 			Console.WriteLine();
 		EnterPort:
 		var portTop = Console.CursorTop;
-		var portNum = 22;
+		int portNum;
 			var port = SteeleTerm.ReadToken(prompt, "Enter port (Default 22): ");
 			if (string.Equals(port, "Exit", StringComparison.Ordinal)) { Console.WriteLine(); return 0; }
 			if (port == null || port.Trim().Length == 0) { Console.WriteLine(); portNum = 22; }
@@ -81,7 +81,7 @@ namespace SteeleTerm.SSH
 					var checkTop = Console.CursorTop;
 					var tcpSpinner = new ConsoleSpinner(SteeleTerm.ConsoleLock, prompt, 100, 150);
 					tcpSpinner.Start($"Checking {ip}:{portNum}");
-					var tcpOk = false;
+					bool tcpOk;
 					var sshOk = false;
 					var sshBanner = "";
 					try
@@ -195,22 +195,22 @@ namespace SteeleTerm.SSH
 				if (authMethod == null || authMethod.Trim().Length == 0) { SteeleTerm.ClearLine(authTop); goto AuthMethod; }
 				authMethod = authMethod.Trim();
 				var selectedAuthMethod = AuthList(authMethod);
-				if (selectedAuthMethod == AuthMethod.Null) { SteeleTerm.ClearLine(authTop); goto AuthMethod; }
-				var primaryAuthMethod = AuthMethod.Null;
-				var secondaryAuthMethod = AuthMethod.Null;
-				if (selectedAuthMethod == AuthMethod.MultiFactor)
+				if (selectedAuthMethod == AuthMethod.@null) { SteeleTerm.ClearLine(authTop); goto AuthMethod; }
+				AuthMethod primaryAuthMethod;
+				var secondaryAuthMethod = AuthMethod.@null;
+				if (selectedAuthMethod == AuthMethod.multiFactor)
 				{
 					var firstAuthTop = Console.CursorTop;
 				FirstAuthMethod:
 				var firstAuthMethod = SteeleTerm.ReadToken(prompt, "Select first authentication method: ");
 				var selectedFirstAuthMethod = AuthList(firstAuthMethod ?? "", selectedAuthMethod);
-					if (selectedFirstAuthMethod == AuthMethod.Null) { SteeleTerm.ClearLine(firstAuthTop); goto FirstAuthMethod; }
+					if (selectedFirstAuthMethod == AuthMethod.@null) { SteeleTerm.ClearLine(firstAuthTop); goto FirstAuthMethod; }
 					primaryAuthMethod = selectedFirstAuthMethod;
 					var secondAuthTop = Console.CursorTop;
 				SecondAuthMethod:
 				var secondAuthMethod = SteeleTerm.ReadToken(prompt, "Select second authentication method: ");
 				var selectedSecondAuthMethod = AuthList(secondAuthMethod ?? "", selectedAuthMethod);
-					if (selectedSecondAuthMethod == AuthMethod.Null) { SteeleTerm.ClearLine(secondAuthTop); goto SecondAuthMethod; }
+					if (selectedSecondAuthMethod == AuthMethod.@null) { SteeleTerm.ClearLine(secondAuthTop); goto SecondAuthMethod; }
 					secondaryAuthMethod = selectedSecondAuthMethod;
 				}
 				else { primaryAuthMethod = selectedAuthMethod; }
@@ -224,14 +224,14 @@ namespace SteeleTerm.SSH
 				selectedAuthMethod = secondaryAuth ? secondaryAuthMethod : primaryAuthMethod;
 				switch (selectedAuthMethod)
 				{
-					case AuthMethod.Password:
+					case AuthMethod.password:
 					EnterPassword:
 					var passTop = Console.CursorTop;
 						password = SteeleTerm.ReadToken(prompt, "Enter password: ", false, true, true);
 						if (string.IsNullOrEmpty(password)) { SteeleTerm.ClearLine(passTop); goto EnterPassword; }
 						if (string.Equals(password, "Exit", StringComparison.Ordinal)) { Console.WriteLine(); return 0; }
 						break;
-					case AuthMethod.PrivateKey:
+					case AuthMethod.privateKey:
 					EnterKeyPath:
 					var keyPathTop = Console.CursorTop;
 						Console.WriteLine();
@@ -293,7 +293,7 @@ namespace SteeleTerm.SSH
 							default:
 							{
 								if (string.Equals(keyEntryMethod, "Exit", StringComparison.Ordinal)) { Console.WriteLine(); return 0; }
-								else { SteeleTerm.ClearLine(keyPathTop); goto EnterKeyPath; }
+								SteeleTerm.ClearLine(keyPathTop); goto EnterKeyPath;
 							}
 						}
 						if (keyPath == null) { SteeleTerm.ClearLine(keyPathTop); goto EnterKeyPath; }
@@ -308,10 +308,9 @@ namespace SteeleTerm.SSH
 								break;
 						}
 						if (!File.Exists(keyPath)) { SteeleTerm.ClearLine(keyPathTop); goto EnterKeyPath; }
-						var keyPassphraseTop = Console.CursorTop;
 						keyPassphrase = SteeleTerm.ReadToken(prompt, "Enter key passphrase (blank if none): ", false, true, true);
 						break;
-					case AuthMethod.Certificate:
+					case AuthMethod.certificate:
 					EnterCertPath:
 					var certPathTop = Console.CursorTop;
 						Console.WriteLine();
@@ -389,9 +388,9 @@ namespace SteeleTerm.SSH
 						}
 						if (!File.Exists(certPath)) { SteeleTerm.ClearLine(certPathTop); goto EnterCertPath; }
 						goto EnterKeyPath;
-					case AuthMethod.None:
+					case AuthMethod.none:
 						break;
-					case AuthMethod.Null:
+					case AuthMethod.@null:
 						Console.WriteLine(prompt + "How did you get here? It's a secret to everybody.");
 						Console.WriteLine(prompt + "Press Enter to take this diamond as a reward: 💎");
 						Console.ReadKey(intercept: true);
@@ -400,31 +399,32 @@ namespace SteeleTerm.SSH
 					default:
 						goto AuthMethod;
 				}
-				if (secondaryAuthMethod != AuthMethod.Null && !secondaryAuth) { secondaryAuth = true; goto AuthCredentials; }
+				if (secondaryAuthMethod != AuthMethod.@null && !secondaryAuth) { secondaryAuth = true; goto AuthCredentials; }
 				var methods = new List<AuthenticationMethod>();
 				secondaryAuth = false;
 			AuthConnect:
 				selectedAuthMethod = secondaryAuth ? secondaryAuthMethod : primaryAuthMethod;
+				// ReSharper disable once SwitchStatementHandlesSomeKnownEnumValuesWithDefault
 				switch (selectedAuthMethod)
 				{
-					case AuthMethod.Password:
+					case AuthMethod.password:
 						methods.Add(new PasswordAuthenticationMethod(userID, password));
 						var ki = new KeyboardInteractiveAuthenticationMethod(userID);
 						ki.AuthenticationPrompt += (sender, e) => { foreach (var authPrompt in e.Prompts) { authPrompt.Response = password; } };
 						methods.Add(ki);
 						break;
-					case AuthMethod.PrivateKey:
+					case AuthMethod.privateKey:
 						var keyFile = string.IsNullOrEmpty(keyPassphrase) ? new PrivateKeyFile(keyPath!) : new PrivateKeyFile(keyPath!, keyPassphrase);
 						methods.Add(new PrivateKeyAuthenticationMethod(userID, keyFile));
 						break;
-					case AuthMethod.Certificate:
+					case AuthMethod.certificate:
 						var certFile = string.IsNullOrEmpty(keyPassphrase) ? new PrivateKeyFile(keyPath!, certPath!) : new PrivateKeyFile(keyPath!, keyPassphrase, certPath!);
 						methods.Add(new PrivateKeyAuthenticationMethod(userID, certFile));
 						break;
-					case AuthMethod.None:
+					case AuthMethod.none:
 						methods.Add(new NoneAuthenticationMethod(userID));
 						break;
-					case AuthMethod.Null:
+					case AuthMethod.@null:
 						Console.WriteLine(prompt + "How did you get here? It's a secret to everybody.");
 						Console.WriteLine(prompt + "Press Enter to take this diamond as a reward: 💎");
 						Console.ReadKey(intercept: true);
@@ -433,9 +433,9 @@ namespace SteeleTerm.SSH
 					default:
 						goto AuthMethod;
 				}
-				if (secondaryAuthMethod != AuthMethod.Null && !secondaryAuth) { secondaryAuth = true; goto AuthConnect; }
+				if (secondaryAuthMethod != AuthMethod.@null && !secondaryAuth) { secondaryAuth = true; goto AuthConnect; }
 				if (methods.Count == 0) { Console.WriteLine($"{prompt}No authentication methods configured."); goto Reset; }
-				var ci = new ConnectionInfo(reachableIP!.ToString(), portNum, userID, [.. methods]);
+				var ci = new ConnectionInfo(reachableIP.ToString(), portNum, userID, [.. methods]);
 				SshClient? client = null;
 				try
 				{
@@ -445,7 +445,7 @@ namespace SteeleTerm.SSH
 					catch (Exception ex)
 					{
 						client.Dispose();
-						if (ex is SshAuthenticationException authEx && primaryAuthMethod == AuthMethod.None)
+						if (ex is SshAuthenticationException authEx && primaryAuthMethod == AuthMethod.none)
 						{
 							var acceptedMethodsStart = authEx.Message.LastIndexOf('(');
 							var acceptedMethodsEnd = authEx.Message.LastIndexOf(')');
@@ -470,19 +470,19 @@ namespace SteeleTerm.SSH
 			else goto Connect;
 			return 0;
 		}
-		private static AuthMethod AuthList(string authMethod, AuthMethod selectedAuthMethod = AuthMethod.Null)
+		static AuthMethod AuthList(string authMethod, AuthMethod selectedAuthMethod = AuthMethod.@null)
 		{
 			return authMethod switch
 			{
-				"01" or "1" => AuthMethod.Password,
-				"02" or "2" => AuthMethod.PrivateKey,
-				"03" or "3" => AuthMethod.Certificate,
-				"04" or "4" when selectedAuthMethod != AuthMethod.MultiFactor => AuthMethod.MultiFactor,
-				"05" or "5" when selectedAuthMethod != AuthMethod.MultiFactor => AuthMethod.None,
-				_ => AuthMethod.Null
+				"01" or "1" => AuthMethod.password,
+				"02" or "2" => AuthMethod.privateKey,
+				"03" or "3" => AuthMethod.certificate,
+				"04" or "4" when selectedAuthMethod != AuthMethod.multiFactor => AuthMethod.multiFactor,
+				"05" or "5" when selectedAuthMethod != AuthMethod.multiFactor => AuthMethod.none,
+				_ => AuthMethod.@null
 			};
 		}
-		private static bool KeyChecker(string keyPath)
+		static bool KeyChecker(string keyPath)
 		{
 			if (keyPath.Length >= 2 && ((keyPath[0] == '"' && keyPath[^1] == '"') || (keyPath[0] == '\'' && keyPath[^1] == '\''))) keyPath = keyPath[1..^1];
 			if (!File.Exists(keyPath)) return false;
@@ -494,7 +494,7 @@ namespace SteeleTerm.SSH
 			if (headerPrivateKey) return true;
 			Console.WriteLine(prompt + "The provided file does not appear to be a private key file. Please try again."); return false;
 		}
-		private static bool CertChecker(string certPath)
+		static bool CertChecker(string certPath)
 		{
 			if (certPath.Length >= 2 && ((certPath[0] == '"' && certPath[^1] == '"') || (certPath[0] == '\'' && certPath[^1] == '\''))) certPath = certPath[1..^1];
 			if (!File.Exists(certPath)) return false;
@@ -505,10 +505,10 @@ namespace SteeleTerm.SSH
 			if (headerCertificate) return true;
 			Console.WriteLine(prompt + "The provided file does not appear to be a certificate file. Please try again."); return false;
 		}
-		 static void SetPromptDisconnected() { prompt = " 🔒 > "; }
-		 static void SetPromptHost(string host) { prompt = $" 🔒 {host} > "; }
-		 static void SetPromptPort(string host, int port) { prompt = $" 🔒 {host}:{port} > "; }
-		 static void SetPromptUser(string host, int port, string user) { prompt = $" 🔒 {host}:{port} {user} > "; }
-		 static void SetPromptAuthMethod(string host, int port, string user, AuthMethod primaryAuthMethod, AuthMethod? secondaryAuthMethod = null) { prompt = secondaryAuthMethod != null ? $" 🔒 {host}:{port} {user} {primaryAuthMethod}/{secondaryAuthMethod} > " : $" 🔒 {host}:{port} {user} {primaryAuthMethod} > "; }
+		static void SetPromptDisconnected() { prompt = " 🔒 > "; }
+		static void SetPromptHost(string host) { prompt = $" 🔒 {host} > "; }
+		static void SetPromptPort(string host, int port) { prompt = $" 🔒 {host}:{port} > "; }
+		static void SetPromptUser(string host, int port, string user) { prompt = $" 🔒 {host}:{port} {user} > "; }
+		static void SetPromptAuthMethod(string host, int port, string user, AuthMethod primaryAuthMethod, AuthMethod? secondaryAuthMethod = null) { prompt = secondaryAuthMethod != null ? $" 🔒 {host}:{port} {user} {primaryAuthMethod}/{secondaryAuthMethod} > " : $" 🔒 {host}:{port} {user} {primaryAuthMethod} > "; }
 	}
 }

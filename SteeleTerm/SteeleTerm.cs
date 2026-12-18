@@ -11,41 +11,73 @@ namespace SteeleTerm
 	 class SteeleTerm
 	{
 		public static readonly Lock ConsoleLock = new();
-		static readonly string[] availableCommands = ["--fileBrowser", "--help", "--serial", "--ssh", "--update", "--updateMajor", "--updateMinor"];
+		static readonly string[] availablePrimaryArgs = ["fileBrowser", "help", "serial", "ssh", "update"];
 		static int Main(string[] args)
 		{
 			Console.InputEncoding = Encoding.UTF8;
 			Console.OutputEncoding = Encoding.UTF8;
-			var hasFileBrowser = args.Contains("--fileBrowser", StringComparer.Ordinal);
-			var hasHelp = args.Contains("--help", StringComparer.Ordinal);
-			var hasSerial = args.Contains("--serial", StringComparer.Ordinal);
-			var hasSSH = args.Contains("--ssh", StringComparer.Ordinal);
-			if (args.Length == 0 || !args.Any(arg => availableCommands.Contains(arg))) { Console.WriteLine("Use --help for arg list."); return 1; }
-			if (hasHelp)
+			var hasFileBrowser = args.Contains("fileBrowser", StringComparer.Ordinal);
+			var hasHelp = args.Contains("help", StringComparer.Ordinal);
+			var hasSerial = args.Contains("serial", StringComparer.Ordinal);
+			var hasSSH = args.Contains("ssh", StringComparer.Ordinal);
+			var hasUpdate = args.Contains("update", StringComparer.Ordinal);
+			if (args.Length == 0 || !args.Any(arg => availablePrimaryArgs.Contains(arg))) { Console.WriteLine("Use 'SteeleTerm help' for usage guide"); return 1; }
+			bool[] primaries = [hasFileBrowser, hasHelp, hasSerial, hasSSH, hasUpdate];
+			if (primaries.Count(b => b) > 1)
 			{
-				Console.WriteLine("Commands:");
-				Console.WriteLine("  \'SteeleTerm\'                          Print \'Use --help for arg list\' message.");
-				Console.WriteLine("Primary args:");
-				Console.WriteLine("  \'--fileBrowser\'                       Open SteeleTerm file browser.");
-				Console.WriteLine("  \'--help\'                              Print help list to console.");
-				Console.WriteLine("  \'--serial\'                            Open SteeleTerm in serial mode.");
-				Console.WriteLine("  \'--ssh\'                               Open SteeleTerm in ssh mode.");
-				Console.WriteLine("  \'--update [secondary] [tertiary]\'     Increment patch version.");
-				Console.WriteLine("  \'--updateMajor [secondary] [tertiary]\'Increment major version.");
-				Console.WriteLine("  \'--updateMinor [secondary] [tertiary]\' Increment minor version.");
-				Console.WriteLine("Secondary args:");
-				Console.WriteLine("  \'<primary> --forceUpdate [tertiary]\'  Force rebuild/reinstall even if nothing changed. Requires an update primary arg.");
-				Console.WriteLine("Tertiary args:");
-				Console.WriteLine("  \'<primary> <secondary> --skipVersion\' Do not update version number. Requires --forceUpdate arg.");
-				return 0;
+				Console.WriteLine("Only one primary arg allowed");
+				Console.WriteLine("Use 'SteeleTerm help' for usage guide");
+				return 1;
 			}
-			if (!ToolBoxHandshake.VerifyToolBoxHost()) return 1;
-			if (Update.TryHandleUpdateCommandTree(args, "SteeleTerm", "SteeleTerm.csproj", out var updateExitCode)) return updateExitCode;
-			if ((hasHelp && hasSerial) || (hasHelp && hasSSH) || (hasSerial && hasSSH) || (hasHelp && hasFileBrowser) || (hasSerial && hasFileBrowser) || (hasSSH && hasFileBrowser)) { Console.WriteLine("Only one primary argument allowed."); return 1; }
-			if (hasFileBrowser) { SteeleTermFileBrowser.FileBrowser(Directory.GetCurrentDirectory(), true); return 0; }
-			if (hasSerial) { SteeleTermSerial.Serial(); return 0; }
-			if (hasSSH) { SteeleTermSSH.SSH(); }
-			return 0;
+			switch (true)
+			{
+				case true when hasFileBrowser:
+					if (!ToolBoxHandshake.VerifyToolBoxHost()) return 1;
+					SteeleTermFileBrowser.FileBrowser(Directory.GetCurrentDirectory(), true);
+					return 0;
+				case true when hasHelp:
+						Console.WriteLine("""
+						              
+						              Commands:
+						                  'SteeleTerm [primary]   [switches]'
+						                        Prints "Use 'SteeleTerm help' for usage guide" prompt
+						              
+						              Primary args:
+						                  '<command>  fileBrowser'
+						                      Open SteeleTerm file browser
+
+						                  '<command>  help'
+						                      Print help list to console
+
+						                  '<command>  serial'
+						                      Open SteeleTerm in serial mode
+
+						                  '<command>  ssh'
+						                      Open SteeleTerm in ssh mode
+						                      
+						                  '<command>  update      [switches]'
+						                      Check for and update SteeleTerm from NuGet or Source Code
+						                      
+						              Switches:
+						                  '<command>  <update>    --local'
+						                      Build and update from source
+						              
+						              """);
+						return 0;
+				case true when hasSerial:
+					if (!ToolBoxHandshake.VerifyToolBoxHost()) return 1;
+					SteeleTermSerial.Serial();
+					return 0;
+				case true when hasSSH:
+					if (!ToolBoxHandshake.VerifyToolBoxHost()) return 1;
+					SteeleTermSSH.SSH();
+					return 0;
+				case true when hasUpdate:
+					if (!ToolBoxHandshake.VerifyToolBoxHost()) return 1;
+					Update.TryHandleUpdateCommandTree(["SteeleTerm", "--update", "--forceUpdate"], "SteeleTerm", "SteeleTerm.csproj", out var updateExitCode);
+					return updateExitCode;
+			}
+			return 1;
 		}
 		public static void Say(string prompt, string message) { Console.WriteLine($"{prompt}{message}"); }
 		public static void ClearLine(int top)
@@ -96,6 +128,7 @@ namespace SteeleTerm
 				}
 				lastEcho = echoNow;
 				if (buf.Length == 0 && immediateKey != null && immediateKey(k)) { onImmediateKey?.Invoke(k); continue; }
+				// ReSharper disable once SwitchStatementHandlesSomeKnownEnumValuesWithDefault
 				switch (k.Key)
 				{
 					case ConsoleKey.Enter:
@@ -121,12 +154,15 @@ namespace SteeleTerm
 						}
 						continue;
 					}
+					default:
+						if (k.KeyChar == '\0') continue;
+						if (char.IsControl(k.KeyChar)) continue;
+						buf.Append(k.KeyChar);
+						if (!echoNow) continue;
+						lock (ConsoleLock) { Console.Write(k.KeyChar); }
+						echoedCount++;
+						break;
 				}
-				if (k.KeyChar == '\0') continue;
-				if (char.IsControl(k.KeyChar)) continue;
-				buf.Append(k.KeyChar);
-				if (!echoNow) continue;
-				lock (ConsoleLock) { Console.Write(k.KeyChar); } echoedCount++;
 			}
 		}
 	}

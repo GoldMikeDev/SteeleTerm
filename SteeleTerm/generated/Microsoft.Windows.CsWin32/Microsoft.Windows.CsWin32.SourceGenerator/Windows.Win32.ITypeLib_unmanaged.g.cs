@@ -20,7 +20,7 @@ namespace Windows.Win32
 	namespace System.Com
 	{
 		[Guid("00020402-0000-0000-C000-000000000046")]
-		[global::System.CodeDom.Compiler.GeneratedCode("Microsoft.Windows.CsWin32", "0.3.333+1404ffd3a1.RR")]
+		[global::System.CodeDom.Compiler.GeneratedCode("Microsoft.Windows.CsWin32", "0.3.371+aa9216f052.RR")]
 		internal unsafe partial struct ITypeLib_unmanaged
 			:IComIID		{
 			/// <inheritdoc cref="QueryInterface(global::System.Guid*, void**)"/>
@@ -121,15 +121,18 @@ namespace Windows.Win32
 			internal unsafe void GetDocumentation(int index, out global::Windows.Win32.SysFreeStringSafeHandle pBstrName, out global::Windows.Win32.SysFreeStringSafeHandle pBstrDocString, out uint pdwHelpContext, out global::Windows.Win32.SysFreeStringSafeHandle pBstrHelpFile)
 			{
 				winmdroot.Foundation.BSTR pBstrNameLocal;
-				pBstrName = new global::Windows.Win32.SysFreeStringSafeHandle(default, ownsHandle: true);
+				global::Windows.Win32.SysFreeStringSafeHandle pBstrNameSafeHandle = new global::Windows.Win32.SysFreeStringSafeHandle(default, ownsHandle: true);
 				winmdroot.Foundation.BSTR pBstrDocStringLocal;
-				pBstrDocString = new global::Windows.Win32.SysFreeStringSafeHandle(default, ownsHandle: true);
+				global::Windows.Win32.SysFreeStringSafeHandle pBstrDocStringSafeHandle = new global::Windows.Win32.SysFreeStringSafeHandle(default, ownsHandle: true);
 				winmdroot.Foundation.BSTR pBstrHelpFileLocal;
-				pBstrHelpFile = new global::Windows.Win32.SysFreeStringSafeHandle(default, ownsHandle: true);
+				global::Windows.Win32.SysFreeStringSafeHandle pBstrHelpFileSafeHandle = new global::Windows.Win32.SysFreeStringSafeHandle(default, ownsHandle: true);
 				this.GetDocumentation(index, &pBstrNameLocal, &pBstrDocStringLocal, out pdwHelpContext, &pBstrHelpFileLocal);
-				global::System.Runtime.InteropServices.Marshal.InitHandle(pBstrName, pBstrNameLocal);
-				global::System.Runtime.InteropServices.Marshal.InitHandle(pBstrDocString, pBstrDocStringLocal);
-				global::System.Runtime.InteropServices.Marshal.InitHandle(pBstrHelpFile, pBstrHelpFileLocal);
+				global::System.Runtime.InteropServices.Marshal.InitHandle(pBstrNameSafeHandle, unchecked((IntPtr)pBstrNameLocal.Value));
+				pBstrName = pBstrNameSafeHandle;
+				global::System.Runtime.InteropServices.Marshal.InitHandle(pBstrDocStringSafeHandle, unchecked((IntPtr)pBstrDocStringLocal.Value));
+				pBstrDocString = pBstrDocStringSafeHandle;
+				global::System.Runtime.InteropServices.Marshal.InitHandle(pBstrHelpFileSafeHandle, unchecked((IntPtr)pBstrHelpFileLocal.Value));
+				pBstrHelpFile = pBstrHelpFileSafeHandle;
 			}
 
 			/// <inheritdoc cref="GetDocumentation(int, winmdroot.Foundation.BSTR*, winmdroot.Foundation.BSTR*, out uint, winmdroot.Foundation.BSTR*)"/>

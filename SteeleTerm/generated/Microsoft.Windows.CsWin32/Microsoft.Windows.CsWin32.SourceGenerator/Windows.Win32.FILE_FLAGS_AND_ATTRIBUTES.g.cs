@@ -20,7 +20,7 @@ namespace Windows.Win32
 	namespace Storage.FileSystem
 	{
 		[Flags]
-		[global::System.CodeDom.Compiler.GeneratedCode("Microsoft.Windows.CsWin32", "0.3.333+1404ffd3a1.RR")]
+		[global::System.CodeDom.Compiler.GeneratedCode("Microsoft.Windows.CsWin32", "0.3.371+aa9216f052.RR")]
 		internal enum FILE_FLAGS_AND_ATTRIBUTES : uint
 		{
 			FILE_ATTRIBUTE_READONLY = 0x00000001,

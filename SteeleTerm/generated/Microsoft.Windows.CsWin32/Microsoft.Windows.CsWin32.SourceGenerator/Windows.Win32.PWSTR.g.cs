@@ -20,7 +20,7 @@ namespace Windows.Win32
 	namespace Foundation
 	{
 		[DebuggerDisplay("{DebuggerDisplay,nq}")]
-		[global::System.CodeDom.Compiler.GeneratedCode("Microsoft.Windows.CsWin32", "0.3.333+1404ffd3a1.RR")]
+		[global::System.CodeDom.Compiler.GeneratedCode("Microsoft.Windows.CsWin32", "0.3.371+aa9216f052.RR")]
 		internal unsafe readonly partial struct PWSTR
 			: IEquatable<PWSTR>
 		{
@@ -47,13 +47,13 @@ namespace Windows.Win32
 			public override int GetHashCode() => unchecked((int)this.Value);
 
 
-/// <inheritdoc cref="PCWSTR.ToString()"/>
+/// <inheritdoc cref="M:Windows.Win32.Foundation.PCWSTR.ToString"/>
 			public override string ToString() => new PCWSTR(this.Value).ToString();
 
 			public static implicit operator PCWSTR(PWSTR value) => new PCWSTR(value.Value);
 
 
-/// <inheritdoc cref="PCWSTR.Length"/>
+/// <inheritdoc cref="P:Windows.Win32.Foundation.PCWSTR.Length"/>
 			internal int Length => new PCWSTR(this.Value).Length;
 
 

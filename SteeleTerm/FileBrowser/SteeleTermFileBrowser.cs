@@ -6,7 +6,6 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Windows.Win32;
 using Windows.Win32.Foundation;
-using Windows.Win32.Storage.FileSystem;
 using Windows.Win32.UI.Shell;
 using static SteeleTerm.SteeleTerm;
 namespace SteeleTerm.FileBrowser
@@ -18,16 +17,13 @@ namespace SteeleTerm.FileBrowser
 		[SupportedOSPlatformGuard("windows5.1.2600")] public static bool Win512600 => OperatingSystem.IsWindowsVersionAtLeast(5, 1, 2600);
 		public static string? FileBrowser(string? startDir, bool allowOpen)
         {
-			const string promptFileBrowser = " 📂 > ";
+			const string PromptFileBrowser = " 📂 > ";
 			var cwd = startDir ?? "";
 			var inThisPc = false;
             Span<PWSTR> ids = stackalloc PWSTR[1];
             if (cwd.Length == 0 || !Directory.Exists(cwd)) cwd = Directory.GetCurrentDirectory();
 			while (true)
 			{
-				var currentDir = Directory.GetCurrentDirectory();
-				string[] dirs = [];
-				string[] files = [];
 				var items = new List<(bool IsDir, string Name, string FullPath)>();
 				if (inThisPc)
 				{
@@ -37,11 +33,11 @@ namespace SteeleTerm.FileBrowser
 					ConsoleSpinner? scanSpinner = null;
 					if (!redirected)
 					{
-						scanSpinner = new ConsoleSpinner(ConsoleLock, promptFileBrowser, 100, 150);
+						scanSpinner = new ConsoleSpinner(ConsoleLock, PromptFileBrowser, 100, 150);
 						if (Console.CursorLeft != 0) Console.WriteLine();
 						scanSpinner.Start("Scanning drives ");
 					}
-					else Console.WriteLine($"{promptFileBrowser}Scanning drives...");
+					else Console.WriteLine($"{PromptFileBrowser}Scanning drives...");
 					DriveInfo[] drives = DriveInfo.GetDrives();
 					var uncCache = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
 					List<(string deviceID, string deviceName)> wpd = WpdDevices.GetAllDevices();
@@ -50,7 +46,7 @@ namespace SteeleTerm.FileBrowser
 						var root = di.Name;
 						var drive = root.TrimEnd('\\');
 						if (drive is [_, ':', ..]) drive = char.ToUpperInvariant(drive[0]) + ":";
-						var label = "";
+						string label;
 						try { label = GetVolumeLabel(di); }
 						catch
 						{
@@ -58,7 +54,7 @@ namespace SteeleTerm.FileBrowser
 							unsafe
 							{
 								SHFILEINFOW shfi = default;
-								fixed (char* rootChar = root) { _ = PInvoke.SHGetFileInfo(rootChar, (FILE_FLAGS_AND_ATTRIBUTES)0, &shfi, (uint)Marshal.SizeOf<SHFILEINFOW>(), SHGFI_FLAGS.SHGFI_DISPLAYNAME); }
+								fixed (char* rootChar = root) { _ = PInvoke.SHGetFileInfo(rootChar, 0, &shfi, (uint)Marshal.SizeOf<SHFILEINFOW>(), SHGFI_FLAGS.SHGFI_DISPLAYNAME); }
 								label = new string(shfi.szDisplayName.AsSpan()).Trim();
 							}
 						}
@@ -94,7 +90,7 @@ namespace SteeleTerm.FileBrowser
 					}
 					try
 					{
-						using var net = Registry.CurrentUser.OpenSubKey(@"Network");
+						using var net = Registry.CurrentUser.OpenSubKey("Network");
 						if (net != null)
 						{
 							foreach (var letter in net.GetSubKeyNames())
@@ -115,6 +111,8 @@ namespace SteeleTerm.FileBrowser
 				else
 				{
 					sortUnicode = false;
+					string[] dirs;
+					string[] files;
 					if (cwd.StartsWith("wpd:", StringComparison.Ordinal))
 					{
 						try
@@ -154,12 +152,12 @@ namespace SteeleTerm.FileBrowser
 							items.AddRange(dirs.Select((t, d) => (true, t, $"wpd:{deviceID}:{dirsWPDsort[d].objID}")));
 							items.AddRange(files.Select((t, f) => (false, t, $"wpd:{deviceID}:{filesWPDsort[f].objID}")));
 						}
-						catch { Console.WriteLine($"{promptFileBrowser}WPD device error."); var parent = Directory.GetParent(cwd); if (parent != null) { cwd = parent.FullName; continue; } inThisPc = true; continue; }
+						catch { Console.WriteLine($"{PromptFileBrowser}WPD device error."); var parent = Directory.GetParent(cwd); if (parent != null) { cwd = parent.FullName; continue; } inThisPc = true; continue; }
 					}
 					else
 					{
 						try { dirs = Directory.GetDirectories(cwd); files = Directory.GetFiles(cwd); }
-						catch { Console.WriteLine($"{promptFileBrowser}Cannot access directory."); var parent = Directory.GetParent(cwd); if (parent != null) { cwd = parent.FullName; continue; } inThisPc = true; continue; }
+						catch { Console.WriteLine($"{PromptFileBrowser}Cannot access directory."); var parent = Directory.GetParent(cwd); if (parent != null) { cwd = parent.FullName; continue; } inThisPc = true; continue; }
 						SortNatural(dirs);
 						SortNatural(files);
 						items.AddRange(dirs.Select(t => (true, Path.GetFileName(t), t)));
@@ -178,7 +176,7 @@ namespace SteeleTerm.FileBrowser
 				try { consoleWidth = Console.WindowWidth; } catch { consoleWidth = 64; }
 				consoleWidth = Math.Max(64, consoleWidth);
 				var fileBrowserWidth = Math.Max(64, consoleWidth);
-				const int itemWidth = 31;
+				const int ItemWidth = 31;
 				var cols = Math.Max(2, fileBrowserWidth / 32);
 				var total = cols * 32;
 				string bar = new('-', total - 1);
@@ -190,7 +188,7 @@ namespace SteeleTerm.FileBrowser
 				{
 					if (Console.CursorLeft != 0) Console.WriteLine();
 					renderTop = Console.CursorTop;
-					renderSpinner = new ConsoleSpinner(ConsoleLock, promptFileBrowser, 100, 150);
+					renderSpinner = new ConsoleSpinner(ConsoleLock, PromptFileBrowser, 100, 150);
 					renderSpinner.Start(inThisPc ? "Building drive list " : "Building table ");
 				}
 				var colour = new byte[count];
@@ -224,9 +222,8 @@ namespace SteeleTerm.FileBrowser
 							case false:
 							{
 								var di = new DriveInfo(root);
-								var drive = di.Name.TrimEnd('\\'); // "C:"
 								var fmt = di.IsReady ? di.DriveFormat : "NOTREADY";
-								var label = di.IsReady ? (di.VolumeLabel ?? "") : "";
+								var label = di.IsReady ? (di.VolumeLabel) : "";
 								label = label.Trim();
 								header = label.Length == 0 ? $"This PC\\[{fmt}] {cwd}" :  $@"This PC\[{fmt}] {label} {cwd}\";
 								break;
@@ -249,8 +246,8 @@ namespace SteeleTerm.FileBrowser
 						var idx = c * rows + r;
 						if (idx >= count) break;
 						var s = display[idx];
-						if (s.Length > itemWidth) s = string.Concat(s.AsSpan(0, Math.Max(0, itemWidth - 3)), "...");
-						cellText[r, c] = s.PadRight(itemWidth);
+						if (s.Length > ItemWidth) s = string.Concat(s.AsSpan(0, Math.Max(0, ItemWidth - 3)), "...");
+						cellText[r, c] = s.PadRight(ItemWidth);
 						cellIdx[r, c] = idx;
 					}
 				}
@@ -287,8 +284,8 @@ namespace SteeleTerm.FileBrowser
 				Console.WriteLine(" Commands: #### = open/select | b = go up a directory | exit = close file browser | Exit = close SteeleTerm");
 				Console.WriteLine();
 				if (sortUnicode) { Console.WriteLine("⚠️ Natural sort failed. Falling back to Unicode sort"); Console.WriteLine(); }
-                Console.Write(promptFileBrowser);
-                var input = ReadToken(promptFileBrowser, "", true, true, true);
+                Console.Write(PromptFileBrowser);
+                var input = ReadToken(PromptFileBrowser, "", true, true, true);
 				if (input == null) continue;
 				input = input.Trim();
 				if (input.Length == 0) continue;
@@ -309,11 +306,11 @@ namespace SteeleTerm.FileBrowser
 				if (allowOpen && !items[n - 1].IsDir)
 				{
 					try { Process.Start(new ProcessStartInfo { FileName = items[n - 1].FullPath, UseShellExecute = true }); }
-					catch (Exception ex) { Console.WriteLine($"{promptFileBrowser}Cannot open file: {ex.Message}"); }
+					catch (Exception ex) { Console.WriteLine($"{PromptFileBrowser}Cannot open file: {ex.Message}"); }
 					continue;
 				}
 				if (!items[n - 1].IsDir) return items[n - 1].FullPath;
-				cwd = items[n - 1].FullPath; inThisPc = false; continue;
+				cwd = items[n - 1].FullPath; inThisPc = false;
 			}
 		}
 		static string GetVolumeLabel(DriveInfo drive)

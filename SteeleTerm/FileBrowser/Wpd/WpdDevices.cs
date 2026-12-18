@@ -5,8 +5,8 @@ namespace SteeleTerm.FileBrowser.Wpd
 {
 	 class WpdDevices
 	{
-        unsafe delegate void GetDevicesDelegate(PWSTR* buffer, ref uint count);
-        internal static unsafe List<(string deviceID, string deviceName)> GetAllDevices()
+		unsafe delegate void GetDevicesDelegate(PWSTR* buffer, ref uint count);
+		internal static unsafe List<(string deviceID, string deviceName)> GetAllDevices()
 		{
 			var deviceList = new List<(string deviceID, string deviceName)>();
 			IPortableDeviceManager deviceManager;
@@ -20,13 +20,13 @@ namespace SteeleTerm.FileBrowser.Wpd
 				var getDevices = deviceType == "GetDevices" ? (GetDevicesDelegate)getPublic : getPrivate;
 				uint requiredDeviceCount = 0;
 				try { getDevices(null, ref requiredDeviceCount); } catch (COMException ex) { Console.WriteLine($"WPD: {deviceType} probe failed (0x{ex.HResult:X8})"); }
-                if (requiredDeviceCount == 0 || requiredDeviceCount > int.MaxValue / IntPtr.Size) return [];
-                var bytesToAllocate = checked((int)requiredDeviceCount * IntPtr.Size);
-                var bufferPtr = Marshal.AllocHGlobal(bytesToAllocate);
+				if (requiredDeviceCount == 0 || requiredDeviceCount > int.MaxValue / IntPtr.Size) continue;
+				var bytesToAllocate = checked((int)requiredDeviceCount * IntPtr.Size);
+				var bufferPtr = Marshal.AllocHGlobal(bytesToAllocate);
 				try
 				{
 					var deviceCount = requiredDeviceCount;
-					try { getDevices((PWSTR*)bufferPtr, ref deviceCount); } catch { return []; }
+					try { getDevices((PWSTR*)bufferPtr, ref deviceCount); } catch (COMException ex) { Console.WriteLine($"WPD: {deviceType} fetch failed (0x{ex.HResult:X8})"); continue; }
 					if (deviceType == "GetDevices") publicIDs = WpdHelpers.PointerArrayToList(bufferPtr, deviceCount);
 					else { privateIDs = WpdHelpers.PointerArrayToList(bufferPtr, deviceCount); }
 				}

@@ -98,8 +98,7 @@ namespace SteeleTerm.AddonModules.Updater
 				Thread.Sleep(3000);
 				spinner?.StopAndFlush();
 				Process.GetCurrentProcess().Kill();
-			})
-			{ IsBackground = true };
+			}) { IsBackground = true };
 			timeoutThread.Start();
 			Console.Out.Flush();
 			Environment.Exit(0);
@@ -108,7 +107,7 @@ namespace SteeleTerm.AddonModules.Updater
 		{
 			var dir = new DirectoryInfo(Environment.CurrentDirectory);
 			while (dir != null) { if (File.Exists(Path.Combine(dir.FullName, csprojFileName))) return dir.FullName; dir = dir.Parent; }
-			var home = DirectoryExtensions.GetSpecialDirectoryPath(DirectoryExtensions.SpecialDirectory.UserProfile);
+			var home = DirectoryExtensions.GetSpecialDirectoryPath(DirectoryExtensions.SpecialDirectory.userProfile);
 			var repos = Path.Combine(home, "source", "repos");
 			var found = TryFindFile(repos, csprojFileName) ?? TryFindFile(home, csprojFileName);
 			if (found == null) throw new Exception($"❌ Could not locate {csprojFileName}.");
@@ -124,7 +123,7 @@ namespace SteeleTerm.AddonModules.Updater
 		}
 		 static string? FindInstalledNupkg(string toolId)
 		{
-			var home = DirectoryExtensions.GetSpecialDirectoryPath(DirectoryExtensions.SpecialDirectory.UserProfile);
+			var home = DirectoryExtensions.GetSpecialDirectoryPath(DirectoryExtensions.SpecialDirectory.userProfile);
 			var toolsRoot = Path.Combine(home, ".dotnet", "tools");
 			if (!Directory.Exists(toolsRoot)) return null;
 			var opts = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, ReturnSpecialDirectories = false };
@@ -137,7 +136,7 @@ namespace SteeleTerm.AddonModules.Updater
 		}
 		 static string FindPowerShellExe()
 		{
-			var psExe = Path.Combine(DirectoryExtensions.GetSpecialDirectoryPath(DirectoryExtensions.SpecialDirectory.LocalApplicationData), @"Microsoft\WindowsApps\Microsoft.PowerShellPreview_8wekyb3d8bbwe\pwsh.exe");
+			var psExe = Path.Combine(DirectoryExtensions.GetSpecialDirectoryPath(DirectoryExtensions.SpecialDirectory.localApplicationData), @"Microsoft\WindowsApps\Microsoft.PowerShellPreview_8wekyb3d8bbwe\pwsh.exe");
 			var path = Environment.GetEnvironmentVariable("PATH") ?? "";
 			var pwshOnPath = path.Split(';').Any(dir => File.Exists(Path.Combine(dir, "pwsh.exe")));
 			if (!File.Exists(psExe) && pwshOnPath) { psExe = "pwsh"; }
